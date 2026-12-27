@@ -18,9 +18,20 @@ export async function POST(request) {
         : 'Email atau password salah.';
       return NextResponse.json({ error: message }, { status: 401 });
     }
-    const { data: profile } = await supabase.from('profiles').select('id,name,email,role').eq('id', data.user.id).maybeSingle();
+    const [{ data: profile, error: profileError }, { data: adminAccount, error: adminError }] = await Promise.all([
+      supabase.from('profiles').select('id,name,email').eq('id', data.user.id).maybeSingle(),
+      supabase.from('admin_accounts').select('user_id').eq('user_id', data.user.id).maybeSingle(),
+    ]);
+    if (profileError) throw profileError;
+    if (adminError) throw adminError;
     return NextResponse.json({
-      user: profile || { id: data.user.id, name: data.user.user_metadata?.name || data.user.email?.split('@')[0] || 'Anggota', email: data.user.email, role: 'member' },
+      user: {
+        ...(profile || {}),
+        id: data.user.id,
+        name: profile?.name || data.user.user_metadata?.name || data.user.email?.split('@')[0] || 'Anggota',
+        email: profile?.email || data.user.email,
+        role: adminAccount ? 'admin' : 'member',
+      },
     });
   } catch (error) {
     if (error instanceof SyntaxError) return NextResponse.json({ error: 'Data login tidak valid.' }, { status: 400 });

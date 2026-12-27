@@ -12,6 +12,7 @@
   },
   "author": "Zakaria Saputra",
   "scripts": {
+    "prebuild": "node scripts/provision-admin.mjs",
     "build": "next build",
     "start": "next start",
     "dev": "next dev",
@@ -19,6 +20,7 @@
   },
   "dependencies": {
     "@edgeone/pages-blob": "^0.0.21",
+    "@next/env": "^16.5.3",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "bcryptjs": "^3.0.3",

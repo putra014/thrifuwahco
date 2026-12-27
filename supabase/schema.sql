@@ -9,6 +9,17 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.admin_accounts (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  email text not null unique,
+  created_at timestamptz not null default now()
+);
+
+-- Preserve admin accounts created with the earlier profiles.role setup.
+insert into public.admin_accounts (user_id, email)
+select id, email from public.profiles where role = 'admin'
+on conflict (user_id) do update set email = excluded.email;
+
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -71,8 +82,8 @@ security definer
 set search_path = ''
 as $$
   select exists (
-    select 1 from public.profiles
-    where id = (select auth.uid()) and role = 'admin'
+    select 1 from public.admin_accounts
+    where user_id = (select auth.uid())
   );
 $$;
 
@@ -80,12 +91,17 @@ revoke all on function public.is_admin() from public;
 grant execute on function public.is_admin() to authenticated;
 
 alter table public.profiles enable row level security;
+alter table public.admin_accounts enable row level security;
 alter table public.products enable row level security;
 alter table public.orders enable row level security;
 
 drop policy if exists "Profiles readable by self or admin" on public.profiles;
 create policy "Profiles readable by self or admin" on public.profiles
 for select to authenticated using (id = (select auth.uid()) or (select public.is_admin()));
+
+drop policy if exists "Users can read own admin membership" on public.admin_accounts;
+create policy "Users can read own admin membership" on public.admin_accounts
+for select to authenticated using (user_id = (select auth.uid()));
 
 drop policy if exists "Products are publicly readable" on public.products;
 create policy "Products are publicly readable" on public.products
@@ -105,8 +121,9 @@ create policy "Admins update orders" on public.orders
 for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
 grant usage, select on all sequences in schema public to authenticated;
-revoke all on public.profiles, public.orders from anon, authenticated;
+revoke all on public.profiles, public.admin_accounts, public.orders from anon, authenticated;
 grant select on public.profiles, public.orders to authenticated;
+grant select on public.admin_accounts to authenticated;
 grant select on public.products to anon, authenticated;
 grant insert, update, delete on public.products to authenticated;
 
@@ -214,5 +231,4 @@ from (values
 ) as seed(name, category, price, size, condition_text, description)
 where not exists (select 1 from public.products where products.name = seed.name);
 
--- Run after creating the admin account through the app:
--- update public.profiles set role = 'admin' where email = 'your-admin@email.com';
+-- To grant admin access, use supabase/promote-admin.sql after creating the Auth user.
