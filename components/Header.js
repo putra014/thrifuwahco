@@ -1,0 +1,25 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { api } from '../lib/api';
+
+export default function Header() {
+  const [user, setUser] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const router = useRouter();
+  useEffect(() => { api('/session').then(data => setUser(data.user)).catch(() => {}); }, []);
+  async function logout() {
+    try { await api('/auth/logout', { method: 'POST' }); setUser(null); router.push('/'); router.refresh(); }
+    catch (error) { window.alert(error.message); }
+  }
+  const closeMenu = () => setMenuOpen(false);
+  return <header className="site-header"><nav className="nav shell">
+    <Link href="/" className="brand" onClick={closeMenu}><span className="brand-mark">U</span><span>Uwah<span className="brand-amp">&</span>Co</span></Link>
+    <button className="menu-toggle" aria-label="Buka menu" onClick={() => setMenuOpen(!menuOpen)}>☰</button>
+    <div className={`nav-links ${menuOpen ? 'nav-open' : ''}`}>
+      <Link href="/" onClick={closeMenu}>Beranda</Link><Link href="/katalog" onClick={closeMenu}>Katalog</Link><Link href="/tentang" onClick={closeMenu}>Tentang</Link>
+      {user ? <><Link href={user.role === 'admin' ? '/admin' : '/pesanan'} onClick={closeMenu}>{user.role === 'admin' ? 'Admin' : 'Pesanan Saya'}</Link><button className="link-button" onClick={logout}>Keluar</button></> : <><Link href="/masuk" onClick={closeMenu}>Masuk</Link><Link className="button button-dark nav-cta" href="/daftar" onClick={closeMenu}>Daftar Anggota</Link></>}
+    </div>
+  </nav></header>;
+}

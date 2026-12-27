@@ -1,0 +1,7 @@
+import { imageUrl } from '../lib/api';
+const stockPhotos = { Jaket:'photo-1551028719-00167b16eac5', Kemeja:'photo-1596755094514-f87e34085b2c', Sweater:'photo-1576566588028-4147f3842f27', Sepatu:'photo-1542291026-7eec264c27ff', Celana:'photo-1548883354-7622d03aca27', Hoodie:'photo-1556821840-3a63f95609a7', Kaos:'photo-1583743814966-8936f37f39dc' };
+export function money(value) { return `Rp ${Number(value || 0).toLocaleString('id-ID')}`; }
+export default function ProductCard({ product, onOrder }) {
+  const fallback = `https://images.unsplash.com/${stockPhotos[product.category] || 'photo-1523381210434-271e8be1f52b'}?auto=format&fit=crop&w=850&q=82`;
+  return <article className="product-card"><div className="product-image"><img src={imageUrl(product.image) || fallback} alt={product.name} /><span className="product-badge">{product.stock > 1 ? `${product.stock} tersedia` : '1 of 1'}</span></div><div className="product-info"><p className="eyebrow">{product.category} · {product.size || 'One size'}</p><h3>{product.name}</h3><p className="product-description">{product.description || 'Item preloved pilihan Uwah&Co.'}</p><div className="product-bottom"><div><span className="condition">{product.condition_text || 'Kondisi terkurasi'}</span><strong>{money(product.price)}</strong></div><button className="button button-dark" onClick={() => onOrder(product)}>Pesan <span aria-hidden="true">↗</span></button></div></div></article>;
+}

@@ -1,0 +1,2 @@
+import Link from 'next/link';
+export default function NotFound(){return <main className="shell page-section" style={{textAlign:'center',paddingBlock:110}}><p className="eyebrow">404 · HALAMAN TAK DITEMUKAN</p><h1 className="page-title">Sepertinya item ini sudah berpindah.</h1><p className="muted">Halaman yang kamu cari mungkin tidak tersedia lagi.</p><Link className="button button-dark" href="/">Kembali ke beranda →</Link></main>}

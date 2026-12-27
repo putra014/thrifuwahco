@@ -1,0 +1,17 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import ProductCard from '../components/ProductCard';
+import { api } from '../lib/api';
+
+const galleries = [['Kaos','photo-1583743814966-8936f37f39dc'],['Hoodie','photo-1556821840-3a63f95609a7'],['Sweater','photo-1576566588028-4147f3842f27'],['Sepatu','photo-1542291026-7eec264c27ff'],['Kemeja','photo-1596755094514-f87e34085b2c']];
+export default function Home() {
+  const [products, setProducts] = useState([]);
+  useEffect(() => { api('/products').then(data => setProducts(data.products.slice(0, 3))).catch(() => {}); }, []);
+  return <main><section className="hero shell"><div className="hero-copy"><p className="eyebrow">Curated in Padang · Est. 2020</p><h1>Gaya yang baik punya <em>cerita.</em></h1><p className="hero-lead">Temukan pakaian dan sepatu preloved unik yang telah dipilih, diperiksa, dan siap jadi bagian dari gaya harianmu.</p><div className="hero-actions"><Link href="/katalog" className="button button-dark button-large">Jelajahi koleksi <span>↗</span></Link><Link href="/tentang" className="text-link">Kenali Uwah&Co <span>→</span></Link></div><div className="hero-note"><div className="avatar-stack"><i>U</i><i>W</i><i>&</i></div><span>Kurasi penuh perhatian.<br /><strong>Setiap item 1 of 1.</strong></span></div></div><div className="hero-visual"><img className="hero-photo" src="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=1200&q=88" alt="Pilihan pakaian thrift Uwah&Co"/><div className="photo-caption"><span className="caption-dot"/> PRELOVED, RELOVED <small>01 — 05</small></div><div className="floating-card"><span className="floating-icon">✳</span><span>Temukan<br/><strong>harta karunmu.</strong></span></div></div></section>
+    <section className="trust-strip"><div className="shell trust-items"><span>✳ Dipilih dengan teliti</span><span>◉ Kondisi transparan</span><span>♧ Lebih ramah bumi</span><span>↗ Dikirim ke seluruh Indonesia</span></div></section>
+    <section className="section shell"><div className="section-heading"><div><p className="eyebrow">THE EDIT</p><h2>Kurasi minggu ini</h2></div><Link href="/katalog" className="text-link">Lihat semua produk <span>→</span></Link></div>{products.length ? <div className="product-grid">{products.map(p => <ProductCard key={p.id} product={p} onOrder={() => window.location.assign('/katalog')} />)}</div> : <div className="empty-note">Koleksi terbaru sedang disiapkan. <Link href="/katalog">Jelajahi katalog →</Link></div>}</section>
+    <section className="category-section"><div className="shell"><div className="section-heading"><div><p className="eyebrow">TEMUKAN CERITAMU</p><h2>Mulai dari gayamu.</h2></div><p className="muted">Jelajahi pilihan yang terasa seperti kamu.</p></div><div className="gallery-grid">{galleries.map(([name, photo], i) => <Link href={`/katalog?category=${encodeURIComponent(name)}`} className={`gallery-tile tile-${i}`} key={name}><img src={`https://images.unsplash.com/${photo}?auto=format&fit=crop&w=700&q=82`} alt={name}/><span>{name}<b>↗</b></span></Link>)}</div></div></section>
+    <section className="cta-section shell"><div><p className="eyebrow">YOUR NEXT FAVORITE</p><h2>Barang lama.<br/><em>Cerita baru.</em></h2><Link className="button button-light button-large" href="/katalog">Belanja koleksi <span>↗</span></Link></div><div className="cta-stamp">UW<br/><span>AH & CO</span></div></section>
+  </main>;
+}
