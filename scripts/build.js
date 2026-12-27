@@ -6,7 +6,6 @@ const ejs = require('ejs');
 const projectRoot = path.resolve(__dirname, '..');
 const javaScriptFiles = [
   path.join(projectRoot, 'app.js'),
-  path.join(projectRoot, 'cloud-functions', 'index.js'),
   path.join(projectRoot, 'cloud-functions', '[[default]].js')
 ];
 
