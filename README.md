@@ -9,7 +9,7 @@ Prasyarat Node.js 20.9+ dan npm.
 1. Isi `.env.local` dengan `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` dari project Supabase.
 2. Jalankan `supabase/schema.sql` pada Supabase SQL Editor untuk membuat tabel, RLS, trigger profil, RPC checkout, dan data produk awal.
 3. Jalankan `npm install`, lalu `npm run dev` dan buka `http://localhost:3000`.
-4. Buat akun admin melalui halaman daftar, lalu jalankan `update public.profiles set role = 'admin' where email = 'alamat-admin-anda';` di SQL Editor.
+4. Daftarkan dan verifikasi `mohdwahyudiakbarr@gmail.com` melalui halaman **Daftar**. Setelah itu jalankan [supabase/promote-admin.sql](supabase/promote-admin.sql) di Supabase SQL Editor agar akun tersebut mendapat role admin. Password dibuat sendiri di halaman pendaftaran dan tidak disimpan di repository.
 
 Untuk Google OAuth, aktifkan provider Google di **Supabase Dashboard → Authentication → Providers**. Atur URL callback provider Google menjadi `https://<project-ref>.supabase.co/auth/v1/callback`. Tambahkan URL situs serta redirect `http://localhost:3000/auth/callback` dan domain production `/auth/callback` pada Authentication URL Configuration / Redirect URLs.
 
