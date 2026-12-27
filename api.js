@@ -20,21 +20,23 @@ let pool;
 let dbAvailable = false;
 let databaseInitialization;
 
-const allowedOrigin = process.env.FRONTEND_URL || 'http://localhost:3000';
-function isAllowedOrigin(origin) {
-  return origin === allowedOrigin || (process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin));
+const allowedOrigin = process.env.FRONTEND_URL;
+function isAllowedOrigin(origin, req) {
+  const requestOrigin = `${req.protocol}://${req.get('host')}`;
+  return origin === requestOrigin || origin === allowedOrigin ||
+    (process.env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin));
 }
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin && isAllowedOrigin(origin)) {
+  if (origin && isAllowedOrigin(origin, req)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
   }
-  if (req.method === 'OPTIONS') return res.sendStatus(204);
-  if (origin && ['POST', 'PATCH', 'DELETE'].includes(req.method) && !isAllowedOrigin(origin)) {
+  if (req.method === 'OPTIONS') return res.sendStatus(origin && !isAllowedOrigin(origin, req) ? 403 : 204);
+  if (origin && ['POST', 'PATCH', 'DELETE'].includes(req.method) && !isAllowedOrigin(origin, req)) {
     return res.status(403).json({ error: 'Origin tidak diizinkan.' });
   }
   next();

@@ -56,7 +56,7 @@ Akun admin demo tidak lagi dibuat dengan password bawaan. Tentukan `ADMIN_PASSWO
 - `npm run start:web` / `npm run start:api` — jalankan salah satu service saja.
 - `npm test` — pemeriksaan sintaks backend dasar.
 
-Saat deploy sebagai dua service, atur `NEXT_PUBLIC_API_URL` ke alamat publik API, `FRONTEND_URL` ke origin publik frontend, dan konfigurasi CORS/cookie agar credential dapat dikirim. Untuk domain frontend dan API yang berbeda, gunakan HTTPS dan `COOKIE_SAME_SITE=none`; cookie Secure otomatis aktif saat `NODE_ENV=production`. Gunakan session store persisten (bukan MemoryStore bawaan express-session) dan storage gambar persisten/cloud dalam production multi-instance.
+Saat deploy ke EdgeOne dengan API pada domain yang sama, set `NEXT_PUBLIC_API_URL=/api` sebelum build. URL loopback seperti `http://localhost:3001/api` diabaikan otomatis pada production; build memakai `/api`. Pastikan EdgeOne me-route `/api` dan `/uploads` ke Express. Untuk dua service pada domain berbeda, atur `NEXT_PUBLIC_API_URL` ke URL publik API (contoh `https://api.example.com/api`) **sebelum build Next.js** dan `FRONTEND_URL` ke origin publik frontend (contoh `https://shop.example.com`). Tanpa `FRONTEND_URL`, Express mengizinkan same-origin; API lintas-origin harus mengaturnya secara eksplisit. Untuk domain frontend dan API yang benar-benar lintas-site, gunakan HTTPS dan `COOKIE_SAME_SITE=none`; cookie Secure otomatis aktif saat `NODE_ENV=production`. Gunakan session store persisten (bukan MemoryStore bawaan express-session) dan storage gambar persisten/cloud dalam production multi-instance.
 
 ## Endpoint API
 
