@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getDbPool } from '../../../lib/server/db';
 import { getSession } from '../../../lib/server/session';
 import { jsonError, serverError } from '../../../lib/server/responses';
+import { DEMO_MODE, getDemoAdminData } from '../../../lib/server/demo';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,6 +11,9 @@ export async function GET() {
   const session = await getSession();
   if (!session.user) return jsonError('Silakan masuk terlebih dahulu.', 401);
   if (session.user.role !== 'admin') return jsonError('Akses admin diperlukan.', 403);
+  if (DEMO_MODE) {
+    return NextResponse.json({ ...getDemoAdminData(), whatsapp: process.env.WHATSAPP_NUMBER || '6282249085969' });
+  }
   try {
     const pool = await getDbPool();
     const [products] = await pool.query('SELECT * FROM products ORDER BY created_at DESC');

@@ -1,53 +1,53 @@
 # Uwah&Co — Curated Thrift & Preloved
 
-Marketplace thrift/preloved berbahasa Indonesia. Frontend, API, autentikasi, dan pemrosesan backend seluruhnya menggunakan **Next.js App Router**. Database MySQL/MariaDB diakses server-side oleh Next.js Route Handlers; tidak ada server Express terpisah.
+Website demo marketplace thrift/preloved. Frontend, API, dan autentikasi menggunakan Next.js App Router; **demo bisa langsung dicoba tanpa akun TiDB/MySQL**. Saat demo mode aktif, produk, akun demo, checkout, order, dan dashboard admin memakai data contoh.
 
-## Arsitektur
+## Coba demo
 
-```text
-Browser → Next.js pages/components → Next.js Route Handlers (/api/*) → MySQL/MariaDB
-                                           ├─ auth + encrypted HTTP-only session cookie
-                                           ├─ katalog, checkout, order, admin
-                                           └─ upload gambar → EdgeOne Blob atau filesystem lokal
-```
+**Login anggota**
+- Email: `member@uwahco.demo`
+- Password: `DemoMember2026!`
 
-Session dikelola oleh `iron-session`; cookie dienkripsi dan tidak ada session store Express. Database credentials dan `SESSION_SECRET` hanya digunakan di server, tidak diekspos ke client.
+**Login admin**
+- Email: `admin@uwahco.demo`
+- Password: `DemoAdmin2026!`
 
-## Fitur
+Di login page, akun tersebut juga ditampilkan supaya demo mudah digunakan. Pendaftaran anggota demo tersedia. Tidak ada pembayaran nyata.
 
-- Beranda, katalog, kategori, pencarian, dan halaman Tentang.
-- Daftar anggota, login/logout, checkout demo dan riwayat pesanan.
-- Dashboard admin untuk produk, anggota, dan status pesanan.
-- Operasi stok checkout dan pembaruan status pesanan memakai transaksi MySQL.
-- Upload JPEG/PNG/WebP sampai 5 MB; simpan di EdgeOne Blob atau filesystem lokal.
-- COD, M-Banking, dan QRIS adalah metode demo; tidak ada uang yang diproses.
+## Jalankan lokal
 
-## Menjalankan lokal
+Prasyarat hanya Node.js 20.9+ dan npm. MySQL tidak diperlukan untuk demo.
 
-Prasyarat: Node.js 20.9+, npm, dan MySQL/MariaDB (misalnya XAMPP).
+1. Salin `.env.example` menjadi `.env` dan isi `SESSION_SECRET` dengan random string minimal 32 karakter.
+2. Jalankan `npm install`.
+3. Jalankan `npm run dev`, lalu buka `http://localhost:3000`.
 
-1. Salin `.env.example` menjadi `.env`; atur database dan `SESSION_SECRET`.
-2. Aktifkan MySQL di XAMPP.
-3. Jalankan `npm install`, lalu `npm run dev`.
-4. Buka `http://localhost:3000`. Endpoint health ada di `http://localhost:3000/api/health`.
+Health check demo: `http://localhost:3000/api/health` → `{"status":"ok","mode":"demo","database":false}`.
 
-Tabel dibuat otomatis saat route API pertama kali menginisialisasi database. Untuk hosting, buat database terlebih dahulu dan atur `DB_NAME` ke nama database yang disediakan host. `database.sql` dapat digunakan untuk setup manual.
+## Deployment EdgeOne
 
-| Variabel | Fungsi | Default |
-|---|---|---|
-| `PORT` | Port Next.js | `3000` |
-| `NEXT_PUBLIC_API_URL` | Base path API same-origin yang dipanggil client | `/api` |
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Koneksi database server-side | `localhost`, `3306`, `uwahco`, `root`, kosong |
-| `SESSION_SECRET` | Kunci enkripsi session; minimal 32 karakter | wajib diatur di production |
-| `COOKIE_SAME_SITE` | Kebijakan cookie session | `lax` |
-| `WHATSAPP_NUMBER` | Nomor WhatsApp admin | `6282249085969` |
-| `ADMIN_PASSWORD` | Jika diisi, buat/reset akun awal `admin` saat database diinisialisasi | tidak dibuat otomatis |
-| `EDGEONE_BLOB_ENABLED` | Simpan upload gambar di EdgeOne Blob | `false` |
-| `EDGEONE_BLOB_STORE` | Nama EdgeOne Blob store | `uwahco-product-images` |
+1. Pastikan project memakai build Next.js penuh dengan App Router/Route Handlers (bukan static export).
+2. Atur Environment Variables berikut pada Production:
 
-Jangan commit `.env`. Untuk production, gunakan Environment Variables pada pengaturan project EdgeOne. Jangan gunakan `DB_HOST=localhost` di EdgeOne; database harus berupa MySQL remote yang bisa dijangkau dari runtime EdgeOne.
+   | Variable | Value |
+   |---|---|
+   | `DEMO_MODE` | `true` |
+   | `NEXT_PUBLIC_DEMO_MODE` | `true` |
+   | `NEXT_PUBLIC_API_URL` | `/api` |
+   | `SESSION_SECRET` | Secret acak baru, minimal 32 karakter |
+   | `COOKIE_SAME_SITE` | `lax` |
+   | `WHATSAPP_NUMBER` | `6282249085969` atau nomor toko |
+   | `EDGEONE_BLOB_ENABLED` | `true` jika fitur upload demo/admin perlu menyimpan gambar di EdgeOne Blob |
+   | `EDGEONE_BLOB_STORE` | `uwahco-product-images` |
 
-## API Route Handlers
+3. Deploy/redeploy branch `main`; login dengan akun demo di atas.
+4. Verifikasi `https://<domain>/api/health` menunjukkan `mode: demo`.
+
+Saat `DEMO_MODE=true`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, dan `DB_SSL` **tidak dibutuhkan**. Hapus nilai database production yang tidak terpakai jika belum memakai mode database.
+
+> **Batasan mode demo:** katalog awal selalu tersedia. Perubahan produk, pendaftaran demo tambahan, stok, dan pesanan disimpan sementara di memori instance dan bisa ter-reset saat cold start/redeploy atau tidak terbagi antar-instance. Gunakan data ini untuk presentasi, bukan transaksi sungguhan. Gambar yang diunggah perlu EdgeOne Blob agar tidak bergantung pada filesystem sementara.
+
+## API Next.js
 
 - `GET /api/health`, `GET /api/session`
 - `GET /api/products?category=Semua&search=`
@@ -57,13 +57,17 @@ Jangan commit `.env`. Untuk production, gunakan Environment Variables pada penga
 - `PATCH /api/admin/orders/:id/status`
 - `GET /uploads/:filename`
 
-Implementasi berada di folder `app/api` dan `app/uploads`; semua endpoint berjalan di Next.js, bukan Express.
+Semua API berada pada Next.js Route Handlers, session menggunakan cookie terenkripsi HTTP-only `iron-session`, dan tidak ada Express server.
 
-## Perintah dan deployment
+## Mengaktifkan database persisten nanti
 
-- `npm run dev` — development server Next.js.
-- `npm run build` — build frontend dan API Route Handlers.
-- `npm start` — production server Next.js.
-- `npm test` — menjalankan build production.
+Untuk menerima registrasi/pesanan yang perlu disimpan permanen, hubungkan database remote (misalnya TiDB Cloud), lalu set `DEMO_MODE=false` dan `NEXT_PUBLIC_DEMO_MODE=false`. Atur `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, dan `DB_SSL=true` bila provider mewajibkan TLS. `DB_HOST` tidak boleh `localhost` di EdgeOne. Jalankan `database.sql` pada database jika user aplikasi tidak memiliki hak membuat tabel. Batasi/hapus akun demo setelah website keluar dari mode demo.
 
-EdgeOne Pages mendukung Next.js App Router dan Route Handlers. Deploy repository sebagai aplikasi Next.js penuh, bukan static export. Atur Environment Variables (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `SESSION_SECRET`, `WHATSAPP_NUMBER`) lalu deploy ulang. Set `EDGEONE_BLOB_ENABLED=true` untuk gambar di EdgeOne Blob. Karena API same-origin (`/api`), tidak perlu CORS atau layanan Express terpisah.
+Untuk TiDB Cloud Starter/Essential, ambil endpoint, port, dan username persis melalui **Connect** pada console TiDB. Aktifkan public endpoint dan izinkan akses jaringan EdgeOne pada IP Access List; koneksi public memerlukan TLS. Nilai koneksi berbeda untuk tiap cluster.
+
+## Perintah
+
+- `npm run dev` — development.
+- `npm run build` — build Next.js dan API.
+- `npm start` — production server.
+- `npm test` — production build check.

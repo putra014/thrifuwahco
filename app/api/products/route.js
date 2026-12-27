@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { DEMO_MODE, getDemoProducts } from '../../../lib/server/demo';
 import { getDbPool } from '../../../lib/server/db';
 import { serverError } from '../../../lib/server/responses';
 
@@ -10,6 +11,9 @@ export async function GET(request) {
     const params = new URL(request.url).searchParams;
     const category = (params.get('category') || 'Semua').trim();
     const search = (params.get('search') || '').trim();
+    if (DEMO_MODE) {
+      return NextResponse.json({ products: getDemoProducts({ category, search, all: params.get('all') === '1' }) });
+    }
     const conditions = [];
     const values = [];
     if (params.get('all') !== '1') conditions.push('stock > 0');

@@ -3,6 +3,7 @@ import { getDbPool } from '../../../../lib/server/db';
 import { getSession } from '../../../../lib/server/session';
 import { saveProductImage, detectImageType } from '../../../../lib/server/images';
 import { jsonError, serverError } from '../../../../lib/server/responses';
+import { createDemoProduct, DEMO_MODE } from '../../../../lib/server/demo';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,6 +30,14 @@ export async function POST(request) {
       const detectedType = detectImageType(buffer);
       if (!detectedType || detectedType !== file.type) return jsonError('File harus gambar JPEG, PNG, atau WebP yang valid.', 400);
       image = await saveProductImage(buffer, detectedType);
+    }
+    if (DEMO_MODE) {
+      const product = createDemoProduct({
+        name, category, price, size: String(form.get('size') || '').slice(0, 50) || null,
+        condition_text: String(form.get('condition_text') || '').slice(0, 100) || null,
+        description: String(form.get('description') || '') || null, image, stock,
+      });
+      return NextResponse.json({ id: product.id }, { status: 201 });
     }
     const [result] = await (await getDbPool()).query(`
       INSERT INTO products (name,category,price,size,condition_text,description,image,stock)

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getDbPool } from '../../../lib/server/db';
 import { getSession } from '../../../lib/server/session';
 import { jsonError, serverError } from '../../../lib/server/responses';
+import { createDemoOrder, DEMO_MODE, getDemoMemberOrders } from '../../../lib/server/demo';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -9,6 +10,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const session = await getSession();
   if (!session.user) return jsonError('Silakan masuk terlebih dahulu.', 401);
+  if (DEMO_MODE) return NextResponse.json({ orders: getDemoMemberOrders(session.user.id) });
   try {
     const [orders] = await (await getDbPool()).query(`
       SELECT o.*, p.name AS product_name, p.image
@@ -37,6 +39,19 @@ export async function POST(request) {
     const allowedMethods = ['COD', 'M-BANKING', 'QRIS'];
     const requestedMethod = String(body.payment_method || '').toUpperCase();
     const paymentMethod = allowedMethods.includes(requestedMethod) ? requestedMethod : 'COD';
+    if (DEMO_MODE) {
+      const order = createDemoOrder({
+        user: session.user,
+        productId,
+        customerName,
+        phone,
+        address,
+        note: String(body.note || '').slice(0, 1000),
+        paymentMethod,
+      });
+      if (!order) return jsonError('Produk sudah tidak tersedia.', 409);
+      return NextResponse.json({ orderCode: order.order_code }, { status: 201 });
+    }
     connection = await (await getDbPool()).getConnection();
     await connection.beginTransaction();
     const [rows] = await connection.query('SELECT id,price,stock FROM products WHERE id=? FOR UPDATE', [productId]);

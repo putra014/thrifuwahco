@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getDbPool } from '../../../../../../lib/server/db';
 import { getSession } from '../../../../../../lib/server/session';
 import { jsonError, serverError } from '../../../../../../lib/server/responses';
+import { DEMO_MODE, updateDemoOrderStatus } from '../../../../../../lib/server/demo';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,12 @@ export async function PATCH(request, { params }) {
     const body = await request.json();
     if (!allowedStatuses.includes(body.status)) return jsonError('Status pesanan tidak valid.', 400);
     const { id } = await params;
+    if (DEMO_MODE) {
+      const result = updateDemoOrderStatus(id, body.status);
+      if (result === 'missing') return jsonError('Pesanan tidak ditemukan.', 404);
+      if (result === 'no-stock') return jsonError('Stok tidak cukup untuk mengaktifkan kembali pesanan.', 409);
+      return NextResponse.json({ message: 'Status pesanan demo diperbarui.' });
+    }
     connection = await (await getDbPool()).getConnection();
     await connection.beginTransaction();
     const [rows] = await connection.query('SELECT product_id,status FROM orders WHERE id=? FOR UPDATE', [id]);
