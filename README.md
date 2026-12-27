@@ -22,7 +22,6 @@ Health check: `http://localhost:3000/api/health`.
 
    | Variable | Value |
    |---|---|
-   | `NEXT_PUBLIC_API_URL` | `/api` |
    | `NEXT_PUBLIC_SUPABASE_URL` | Project URL Supabase |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key Supabase |
    | `WHATSAPP_NUMBER` | `6282249085969` atau nomor toko |
@@ -32,7 +31,7 @@ Health check: `http://localhost:3000/api/health`.
 3. Jalankan [supabase/schema.sql](supabase/schema.sql) pada project Supabase production, buat/promosikan akun admin, dan konfigurasi redirect OAuth production.
 4. Deploy/redeploy branch `main`; verifikasi `https://<domain>/api/health` menunjukkan `mode: supabase`.
 
-API menggunakan kunci publishable dan Row Level Security; jangan menaruh `service_role` key di variabel `NEXT_PUBLIC_*` atau di browser. File `.env.local` lokal diabaikan Git; isi environment variables yang sama di hosting.
+API selalu dipanggil pada origin situs melalui path relatif `/api`; `NEXT_PUBLIC_API_URL` tidak diperlukan. API menggunakan kunci publishable dan Row Level Security; jangan menaruh `service_role` key di variabel `NEXT_PUBLIC_*` atau di browser. File `.env.local` lokal diabaikan Git; isi environment variables Supabase yang sama di hosting.
 
 ## API Next.js
 
