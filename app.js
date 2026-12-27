@@ -4,11 +4,26 @@ const session = require('express-session');
 const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
 const multer = require('multer');
+const fs = require('node:fs/promises');
+const { randomUUID } = require('node:crypto');
 const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const WHATSAPP = process.env.WHATSAPP_NUMBER || '6282249085969';
+const uploadDirectory = path.join(__dirname, 'public/uploads');
+const imageExtensions = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp'
+};
+const imageContentTypes = {
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp'
+};
+const useEdgeOneBlob = process.env.EDGEONE_BLOB_ENABLED === 'true' || process.env.NODE_ENV === 'production';
+let blobStorePromise;
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -23,12 +38,54 @@ app.use(session({
 }));
 
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: path.join(__dirname, 'public/uploads'),
-    filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_'))
-  }),
+  storage: multer.memoryStorage(),
+  fileFilter: (req, file, cb) => {
+    if (!Object.hasOwn(imageExtensions, file.mimetype)) {
+      return cb(new multer.MulterError('LIMIT_UNEXPECTED_FILE', file.fieldname));
+    }
+    cb(null, true);
+  },
   limits: { fileSize: 5 * 1024 * 1024 }
 });
+
+function getBlobStore() {
+  if (!blobStorePromise) {
+    blobStorePromise = import('@edgeone/pages-blob').then(({ getStore }) =>
+      getStore(process.env.EDGEONE_BLOB_STORE || 'uwahco-product-images')
+    );
+  }
+  return blobStorePromise;
+}
+
+function isValidImageBuffer(buffer, mimeType) {
+  if (mimeType === 'image/jpeg') return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  if (mimeType === 'image/png') return buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  if (mimeType === 'image/webp') return buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP';
+  return false;
+}
+
+async function saveProductImage(file, filename) {
+  if (useEdgeOneBlob) {
+    const store = await getBlobStore();
+    await store.set(`products/${filename}`, file.buffer);
+    return;
+  }
+  await fs.writeFile(path.join(uploadDirectory, filename), file.buffer, { flag: 'wx' });
+}
+
+async function getProductImage(filename) {
+  if (useEdgeOneBlob) {
+    const store = await getBlobStore();
+    const image = await store.get(`products/${filename}`, { type: 'arrayBuffer' });
+    return image ? Buffer.from(image) : null;
+  }
+  try {
+    return await fs.readFile(path.join(uploadDirectory, filename));
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+}
 
 let pool;
 let dbAvailable = false;
@@ -137,6 +194,25 @@ app.use((req, res, next) => {
   next();
 });
 
+app.get('/uploads/:filename', async (req, res) => {
+  const { filename } = req.params;
+  if (!/^[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(filename)) return res.sendStatus(404);
+
+  try {
+    const image = await getProductImage(filename);
+    if (!image) return res.sendStatus(404);
+    res.set({
+      'Content-Type': imageContentTypes[path.extname(filename).toLowerCase()],
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    res.send(image);
+  } catch (error) {
+    console.error('Gagal mengambil gambar produk:', error.message);
+    res.status(503).send('Penyimpanan gambar belum tersedia.');
+  }
+});
+
 async function getProducts(where = '', params = []) {
   if (!dbAvailable) return [];
   const [rows] = await pool.query(`SELECT * FROM products ${where} ORDER BY created_at DESC`, params);
@@ -218,7 +294,15 @@ app.get('/admin', requireAdmin, async (req, res) => {
 
 app.post('/admin/products', requireAdmin, upload.single('image'), async (req, res) => {
   if (!dbAvailable) return res.redirect('/admin');
-  const image = req.file ? '/uploads/' + req.file.filename : null;
+  let image = null;
+  if (req.file) {
+    if (!isValidImageBuffer(req.file.buffer, req.file.mimetype)) {
+      return res.status(400).send('File harus berupa gambar JPEG, PNG, atau WebP yang valid.');
+    }
+    const filename = randomUUID() + imageExtensions[req.file.mimetype];
+    await saveProductImage(req.file, filename);
+    image = '/uploads/' + filename;
+  }
   await pool.query(`INSERT INTO products (name,category,price,size,condition_text,description,image,stock) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [
     req.body.name, req.body.category, req.body.price, req.body.size, req.body.condition_text, req.body.description, image, req.body.stock || 1
   ]);

@@ -207,7 +207,19 @@ InfinityFree dapat tetap digunakan sebagai domain hanya jika penyedia DNS atau f
 
 ## Tentang Hosting di Tencent Cloud EdgeOne
 
-EdgeOne dapat digunakan sebagai CDN, proteksi, DNS, dan distribusi domain untuk aplikasi Uwah&Co, tetapi **proyek Express saat ini tidak boleh diperlakukan sebagai situs statis**. Halaman EJS, session, autentikasi, upload gambar, dan route pemesanan memerlukan server aplikasi serta database MySQL.
+Project ini menggunakan Express melalui Node.js Functions EdgeOne Pages, sehingga harus dideploy sebagai aplikasi Node.js Functions, bukan sebagai situs statis biasa. Aplikasi tetap memerlukan database MySQL eksternal yang dapat dijangkau dari runtime EdgeOne.
+
+### Penyimpanan gambar produk
+
+Gambar upload disimpan ke **EdgeOne Blob** saat production. Blob memang dirancang untuk gambar dan file; KV adalah key-value store untuk data kecil dan pada EdgeOne hanya tersedia dari Edge Functions, bukan Node.js Functions yang menjalankan Express di project ini. Route `/uploads/<nama-file>` membaca gambar dari Blob. Saat development lokal, upload tetap disimpan di `public/uploads`.
+
+1. Pastikan dependency `@edgeone/pages-blob` ikut terpasang dari `package.json` saat build.
+2. Di pengaturan environment project EdgeOne, atur `NODE_ENV=production` atau `EDGEONE_BLOB_ENABLED=true` agar aplikasi menggunakan Blob.
+3. Secara opsional, atur `EDGEONE_BLOB_STORE=uwahco-product-images` untuk memilih nama store. Jika tidak diatur, nama tersebut menjadi default; Blob SDK membuat store untuk project saat pertama dipakai.
+4. Atur juga `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `SESSION_SECRET`, dan `WHATSAPP_NUMBER` melalui environment project, bukan dengan mengunggah file `.env`.
+5. Build menggunakan `npm run build`. EdgeOne Pages Node.js Functions akan menemukan entry Express di folder `cloud-functions`.
+
+Upload gambar menerima JPEG, PNG, dan WebP, dengan ukuran maksimal 5 MB. Pastikan fungsi Node.js di project EdgeOne dapat mengakses database MySQL eksternal.
 
 ### Opsi A — Deploy Node.js terpisah, EdgeOne sebagai CDN/domain
 
@@ -240,28 +252,18 @@ Cara yang paling aman untuk aplikasi saat ini:
 
 Dengan pola ini, EdgeOne berfungsi sebagai lapisan DNS/CDN/proxy, sementara proses Express dan MySQL tetap dijalankan di server Node.js.
 
-### Opsi B — Konversi ke EdgeOne Pages atau Edge Function
+### Opsi B — Deploy langsung ke EdgeOne Pages
 
-Jika EdgeOne akan digunakan sebagai platform deployment langsung, aplikasi perlu disesuaikan dulu:
-
-- Ubah aplikasi Express menjadi arsitektur yang didukung EdgeOne Pages atau Edge Function.
-- Ganti EJS menjadi output statis atau rendering framework yang didukung.
-- Pindahkan session dan autentikasi ke mekanisme yang kompatibel dengan runtime edge.
-- Gunakan database MySQL eksternal yang dapat diakses melalui jaringan aman.
-- Pindahkan koneksi database, hashing password, dan middleware Express ke runtime yang sesuai.
-- Pindahkan upload gambar ke object storage, bukan penyimpanan filesystem lokal yang bersifat ephemeral.
-- Konfigurasi environment variable dan secret melalui dashboard EdgeOne.
-
-Kemampuan Node.js dan database pada EdgeOne dapat berbeda berdasarkan paket serta fitur yang aktif. Periksa konfigurasi runtime dan dukungan Node.js pada akun EdgeOne sebelum melakukan deployment langsung.
+Gunakan Node.js Functions dengan entry Express di `cloud-functions`. Aplikasi sudah memakai EdgeOne Blob untuk gambar di production; KV tidak digunakan untuk file upload. Siapkan environment, database MySQL eksternal, dan pengaturan session sebelum deployment. Ketersediaan fitur runtime dapat bergantung pada paket dan konfigurasi project EdgeOne.
 
 ### Yang perlu diperhatikan
 
 - Jangan hanya meng-upload folder proyek ke EdgeOne dan berharap `app.js` dapat dijalankan.
-- EdgeOne Pages bukan pengganti langsung proses Node.js seperti `npm start`.
+- Untuk deployment sebagai Node.js Functions, EdgeOne menggunakan entry di `cloud-functions`; perintah `npm start` hanya untuk menjalankan server lokal atau hosting Node.js konvensional.
 - Jangan membuka database MySQL ke internet secara sembarangan; gunakan koneksi privat atau aturan firewall yang membatasi asal koneksi.
 - Aktifkan aturan keamanan untuk path admin dan upload file.
 - Jangan menyimpan `SESSION_SECRET` atau password database di repository atau file frontend.
-- Gunakan cloud storage persisten untuk gambar produk karena filesystem server edge dapat tidak bertahan setelah deployment atau restart.
+- Production menggunakan EdgeOne Blob untuk gambar; filesystem lokal hanya digunakan saat development.
 - Setelah deployment, uji login, registrasi, penambahan produk, upload gambar, checkout, pengubahan status pesanan, dan pengembalian stok.
 
 ## Keamanan untuk Produksi
