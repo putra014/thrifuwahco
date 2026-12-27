@@ -57,7 +57,13 @@ if (!adminUser) {
   adminUser = data.user;
   console.log(`Created the deployment admin account: ${adminEmail}`);
 } else {
-  console.log(`Deployment admin account already exists; keeping its current password: ${adminEmail}`);
+  const { data, error } = await supabase.auth.admin.updateUserById(adminUser.id, {
+    password: adminPassword,
+    email_confirm: true,
+  });
+  if (error) throw error;
+  adminUser = data.user;
+  console.log(`Updated the deployment admin credentials from server-side secrets: ${adminEmail}`);
 }
 
 const { error: profileError } = await supabase.from('profiles').upsert({

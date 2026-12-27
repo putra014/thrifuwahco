@@ -32,7 +32,7 @@ Health check: `http://localhost:3000/api/health`.
    | `EDGEONE_BLOB_ENABLED` | `true` jika fitur upload demo/admin perlu menyimpan gambar di EdgeOne Blob |
    | `EDGEONE_BLOB_STORE` | `uwahco-product-images` |
 
-Saat build, script mencari akun berdasarkan email. Jika belum ada, akun Supabase Auth dibuat dan email ditandai terverifikasi; password dari environment hanya dipakai pada pembuatan pertama. Jika akun sudah ada, password tidak diubah saat redeploy. Script lalu menambahkan akun ke `admin_accounts` dan menyinkronkan role profil. Pastikan environment variables rahasia tersedia pada tahap build di hosting. Tanpa konfigurasi provisioning yang lengkap, script melewati pembuatan admin.
+Saat build, script mencari akun berdasarkan email. Jika belum ada, akun Supabase Auth dibuat; jika sudah ada, password-nya disinkronkan ke `ADMIN_PASSWORD`. Email akun ditandai terverifikasi, lalu akun dimasukkan ke `admin_accounts` dan role profil disinkronkan. Karena password disetel ulang pada setiap build, pastikan secret `ADMIN_PASSWORD` adalah password yang ingin dipakai setelah deployment tersebut. Pastikan environment variables rahasia tersedia pada tahap build di hosting. Tanpa konfigurasi provisioning yang lengkap, script melewati pembuatan admin.
 
 4. Konfigurasikan redirect OAuth production.
 5. Deploy/redeploy branch `main`; verifikasi `https://<domain>/api/health` menunjukkan `mode: supabase`.
