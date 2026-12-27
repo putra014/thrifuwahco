@@ -4,15 +4,22 @@ const { spawnSync } = require('node:child_process');
 const ejs = require('ejs');
 
 const projectRoot = path.resolve(__dirname, '..');
-const appCheck = spawnSync(process.execPath, ['--check', path.join(projectRoot, 'app.js')], {
-  cwd: projectRoot,
-  encoding: 'utf8'
-});
+const javaScriptFiles = [
+  path.join(projectRoot, 'app.js'),
+  path.join(projectRoot, 'cloud-functions', 'index.js'),
+  path.join(projectRoot, 'cloud-functions', '[[default]].js')
+];
 
-if (appCheck.stdout) process.stdout.write(appCheck.stdout);
-if (appCheck.stderr) process.stderr.write(appCheck.stderr);
-if (appCheck.error) throw appCheck.error;
-if (appCheck.status !== 0) process.exit(appCheck.status || 1);
+for (const filePath of javaScriptFiles) {
+  const check = spawnSync(process.execPath, ['--check', filePath], {
+    cwd: projectRoot,
+    encoding: 'utf8'
+  });
+  if (check.stdout) process.stdout.write(check.stdout);
+  if (check.stderr) process.stderr.write(check.stderr);
+  if (check.error) throw check.error;
+  if (check.status !== 0) process.exit(check.status || 1);
+}
 
 function findEjsFiles(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -37,4 +44,4 @@ for (const templatePath of templates) {
 }
 
 if (failed) process.exit(1);
-console.log(`Build checks passed: app.js syntax and ${templates.length} EJS templates compiled.`);
+console.log(`Build checks passed: server, EdgeOne routes, and ${templates.length} EJS templates compiled.`);

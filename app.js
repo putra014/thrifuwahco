@@ -32,6 +32,7 @@ const upload = multer({
 
 let pool;
 let dbAvailable = false;
+let databaseInitialization;
 
 async function initDatabase() {
   const connection = await mysql.createConnection({
@@ -112,6 +113,23 @@ async function initDatabase() {
   dbAvailable = true;
   console.log('MySQL connected: database uwahco ready');
 }
+
+function initializeDatabase() {
+  if (!databaseInitialization) {
+    databaseInitialization = initDatabase().catch(error => {
+      dbAvailable = false;
+      console.error('Database tidak tersedia. Periksa konfigurasi MySQL dan restart server.');
+      console.error(error.message);
+      return false;
+    });
+  }
+  return databaseInitialization;
+}
+
+app.use(async (req, res, next) => {
+  await initializeDatabase();
+  next();
+});
 
 app.use((req, res, next) => {
   res.locals.user = req.session.user || null;
@@ -270,6 +288,7 @@ app.post('/pesan', async (req, res) => {
 
 app.get('/pesanan', async (req, res) => {
   if (!req.session.user) return res.redirect('/masuk');
+  if (!dbAvailable) return res.status(503).send('Database belum tersedia.');
   const [orders] = await pool.query(`SELECT o.*, p.name AS product_name, p.image
     FROM orders o JOIN products p ON p.id=o.product_id
     WHERE o.user_id=? ORDER BY o.created_at DESC`, [req.session.user.id]);
@@ -282,10 +301,8 @@ app.get('/tentang', (req, res) => {
 
 app.use((req, res) => res.status(404).render('404'));
 
-initDatabase().catch(error => {
-  dbAvailable = false;
-  console.error('Database tidak tersedia. Jalankan MySQL XAMPP lalu restart server.');
-  console.error(error.message);
-});
+if (require.main === module) {
+  app.listen(PORT, () => console.log(`Uwah&Co running at http://localhost:${PORT}`));
+}
 
-app.listen(PORT, () => console.log(`Uwah&Co running at http://localhost:${PORT}`));
+module.exports = app;
