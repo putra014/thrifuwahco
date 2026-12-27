@@ -1,28 +1,19 @@
 # Uwah&Co — Curated Thrift & Preloved
 
-Website demo marketplace thrift/preloved. Frontend, API, dan autentikasi menggunakan Next.js App Router; **demo bisa langsung dicoba tanpa akun TiDB/MySQL**. Saat demo mode aktif, produk, akun demo, checkout, order, dan dashboard admin memakai data contoh.
-
-## Coba demo
-
-**Login anggota**
-- Email: `member@uwahco.demo`
-- Password: `DemoMember2026!`
-
-**Login admin**
-- Email: `admin@uwahco.demo`
-- Password: `DemoAdmin2026!`
-
-Di login page, akun tersebut juga ditampilkan supaya demo mudah digunakan. Pendaftaran anggota demo tersedia. Tidak ada pembayaran nyata.
+Website marketplace thrift/preloved. Frontend dan API menggunakan Next.js App Router; autentikasi, Google OAuth, dan data produk/pesanan menggunakan Supabase.
 
 ## Jalankan lokal
 
-Prasyarat hanya Node.js 20.9+ dan npm. MySQL tidak diperlukan untuk demo.
+Prasyarat Node.js 20.9+ dan npm.
 
-1. Salin `.env.example` menjadi `.env` dan isi `SESSION_SECRET` dengan random string minimal 32 karakter.
-2. Jalankan `npm install`.
-3. Jalankan `npm run dev`, lalu buka `http://localhost:3000`.
+1. Isi `.env.local` dengan `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` dari project Supabase.
+2. Jalankan `supabase/schema.sql` pada Supabase SQL Editor untuk membuat tabel, RLS, trigger profil, RPC checkout, dan data produk awal.
+3. Jalankan `npm install`, lalu `npm run dev` dan buka `http://localhost:3000`.
+4. Buat akun admin melalui halaman daftar, lalu jalankan `update public.profiles set role = 'admin' where email = 'alamat-admin-anda';` di SQL Editor.
 
-Health check demo: `http://localhost:3000/api/health` → `{"status":"ok","mode":"demo","database":false}`.
+Untuk Google OAuth, aktifkan provider Google di **Supabase Dashboard → Authentication → Providers**. Atur URL callback provider Google menjadi `https://<project-ref>.supabase.co/auth/v1/callback`. Tambahkan URL situs serta redirect `http://localhost:3000/auth/callback` dan domain production `/auth/callback` pada Authentication URL Configuration / Redirect URLs.
+
+Health check: `http://localhost:3000/api/health`.
 
 ## Deployment EdgeOne
 
@@ -31,21 +22,17 @@ Health check demo: `http://localhost:3000/api/health` → `{"status":"ok","mode"
 
    | Variable | Value |
    |---|---|
-   | `DEMO_MODE` | `true` |
-   | `NEXT_PUBLIC_DEMO_MODE` | `true` |
    | `NEXT_PUBLIC_API_URL` | `/api` |
-   | `SESSION_SECRET` | Secret acak baru, minimal 32 karakter |
-   | `COOKIE_SAME_SITE` | `lax` |
+   | `NEXT_PUBLIC_SUPABASE_URL` | Project URL Supabase |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key Supabase |
    | `WHATSAPP_NUMBER` | `6282249085969` atau nomor toko |
    | `EDGEONE_BLOB_ENABLED` | `true` jika fitur upload demo/admin perlu menyimpan gambar di EdgeOne Blob |
    | `EDGEONE_BLOB_STORE` | `uwahco-product-images` |
 
-3. Deploy/redeploy branch `main`; login dengan akun demo di atas.
-4. Verifikasi `https://<domain>/api/health` menunjukkan `mode: demo`.
+3. Jalankan [supabase/schema.sql](supabase/schema.sql) pada project Supabase production, buat/promosikan akun admin, dan konfigurasi redirect OAuth production.
+4. Deploy/redeploy branch `main`; verifikasi `https://<domain>/api/health` menunjukkan `mode: supabase`.
 
-Saat `DEMO_MODE=true`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, dan `DB_SSL` **tidak dibutuhkan**. Hapus nilai database production yang tidak terpakai jika belum memakai mode database.
-
-> **Batasan mode demo:** katalog awal selalu tersedia. Perubahan produk, pendaftaran demo tambahan, stok, dan pesanan disimpan sementara di memori instance dan bisa ter-reset saat cold start/redeploy atau tidak terbagi antar-instance. Gunakan data ini untuk presentasi, bukan transaksi sungguhan. Gambar yang diunggah perlu EdgeOne Blob agar tidak bergantung pada filesystem sementara.
+API menggunakan kunci publishable dan Row Level Security; jangan menaruh `service_role` key di variabel `NEXT_PUBLIC_*` atau di browser. File `.env.local` lokal diabaikan Git; isi environment variables yang sama di hosting.
 
 ## API Next.js
 
@@ -57,13 +44,11 @@ Saat `DEMO_MODE=true`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
 - `PATCH /api/admin/orders/:id/status`
 - `GET /uploads/:filename`
 
-Semua API berada pada Next.js Route Handlers, session menggunakan cookie terenkripsi HTTP-only `iron-session`, dan tidak ada Express server.
+Semua API berada pada Next.js Route Handlers dan menggunakan session cookie Supabase SSR. OAuth callback ditangani pada `/auth/callback`; tidak ada Express server.
 
-## Mengaktifkan database persisten nanti
+## Migrasi data lama
 
-Untuk menerima registrasi/pesanan yang perlu disimpan permanen, hubungkan database remote (misalnya TiDB Cloud), lalu set `DEMO_MODE=false` dan `NEXT_PUBLIC_DEMO_MODE=false`. Atur `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, dan `DB_SSL=true` bila provider mewajibkan TLS. `DB_HOST` tidak boleh `localhost` di EdgeOne. Jalankan `database.sql` pada database jika user aplikasi tidak memiliki hak membuat tabel. Batasi/hapus akun demo setelah website keluar dari mode demo.
-
-Untuk TiDB Cloud Starter/Essential, ambil endpoint, port, dan username persis melalui **Connect** pada console TiDB. Aktifkan public endpoint dan izinkan akses jaringan EdgeOne pada IP Access List; koneksi public memerlukan TLS. Nilai koneksi berbeda untuk tiap cluster.
+API baru memakai UUID pengguna Supabase Auth dan tabel pada project Supabase. Data akun/pesanan MySQL lama tidak dipindahkan otomatis; migrasikan produk/pesanan dengan pemetaan user yang tepat sebelum menghapus database lama. Password lama tidak boleh disalin ke tabel profil.
 
 ## Perintah
 

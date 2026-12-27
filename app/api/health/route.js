@@ -1,17 +1,16 @@
 import { NextResponse } from 'next/server';
-import { DEMO_MODE } from '../../../lib/server/demo';
-import { getDbPool } from '../../../lib/server/db';
+import { createClient } from '../../../utils/supabase/server';
 
-export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  if (DEMO_MODE) return NextResponse.json({ status: 'ok', mode: 'demo', database: false });
   try {
-    await getDbPool();
-    return NextResponse.json({ status: 'ok', database: true });
+    const supabase = await createClient();
+    const { error } = await supabase.from('products').select('id').limit(1);
+    if (error) throw error;
+    return NextResponse.json({ status: 'ok', mode: 'supabase', database: true });
   } catch (error) {
-    console.error('Health check database unavailable:', error?.code || error?.message);
-    return NextResponse.json({ status: 'ok', database: false }, { status: 503 });
+    console.error('Health check Supabase unavailable:', error?.code || error?.message);
+    return NextResponse.json({ status: 'unavailable', mode: 'supabase', database: false }, { status: 503 });
   }
 }

@@ -1,19 +1,17 @@
 import { NextResponse } from 'next/server';
-import { getDbPool } from '../../../../lib/server/db';
-import { getSession } from '../../../../lib/server/session';
+import { createClient } from '../../../../utils/supabase/server';
+import { getSupabaseAdminContext } from '../../../../lib/server/supabase-auth';
 import { saveProductImage, detectImageType } from '../../../../lib/server/images';
 import { jsonError, serverError } from '../../../../lib/server/responses';
-import { createDemoProduct, DEMO_MODE } from '../../../../lib/server/demo';
 
-export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 const maxImageBytes = 5 * 1024 * 1024;
 
 export async function POST(request) {
-  const session = await getSession();
-  if (!session.user) return jsonError('Silakan masuk terlebih dahulu.', 401);
-  if (session.user.role !== 'admin') return jsonError('Akses admin diperlukan.', 403);
   try {
+    const { user, isAdmin } = await getSupabaseAdminContext();
+    if (!user) return jsonError('Silakan masuk terlebih dahulu.', 401);
+    if (!isAdmin) return jsonError('Akses admin diperlukan.', 403);
     const form = await request.formData();
     const name = String(form.get('name') || '').trim();
     const category = String(form.get('category') || '').trim();
@@ -31,23 +29,19 @@ export async function POST(request) {
       if (!detectedType || detectedType !== file.type) return jsonError('File harus gambar JPEG, PNG, atau WebP yang valid.', 400);
       image = await saveProductImage(buffer, detectedType);
     }
-    if (DEMO_MODE) {
-      const product = createDemoProduct({
-        name, category, price, size: String(form.get('size') || '').slice(0, 50) || null,
-        condition_text: String(form.get('condition_text') || '').slice(0, 100) || null,
-        description: String(form.get('description') || '') || null, image, stock,
-      });
-      return NextResponse.json({ id: product.id }, { status: 201 });
-    }
-    const [result] = await (await getDbPool()).query(`
-      INSERT INTO products (name,category,price,size,condition_text,description,image,stock)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `, [name, category, price, String(form.get('size') || '').slice(0, 50) || null,
-      String(form.get('condition_text') || '').slice(0, 100) || null,
-      String(form.get('description') || '') || null, image, stock]);
-    return NextResponse.json({ id: result.insertId }, { status: 201 });
+    const supabase = await createClient();
+    const { data, error } = await supabase.from('products').insert({
+      name, category, price,
+      size: String(form.get('size') || '').slice(0, 50) || null,
+      condition_text: String(form.get('condition_text') || '').slice(0, 100) || null,
+      description: String(form.get('description') || '') || null,
+      image,
+      stock,
+    }).select('id').single();
+    if (error) throw error;
+    return NextResponse.json({ id: data.id }, { status: 201 });
   } catch (error) {
     if (error instanceof TypeError) return jsonError('Data formulir tidak valid.', 400);
-    return serverError(error, 'Product creation failed');
+    return serverError(error, 'Supabase product creation failed');
   }
 }
