@@ -20,7 +20,7 @@ export const createClient = async (cookieStore) => {
         try {
           cookiesToSet.forEach(({ name, value, options }) => store.set(name, value, options));
         } catch {
-          // Server Components cannot write cookies; the proxy refreshes sessions.
+          // Server Components cannot write cookies; /api/session refreshes them in a Route Handler.
         }
       },
     },
