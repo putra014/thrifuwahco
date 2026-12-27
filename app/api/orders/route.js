@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSupabaseContext } from '../../../lib/server/supabase-auth';
 import { jsonError, serverError } from '../../../lib/server/responses';
 import { createClient } from '../../../utils/supabase/server';
+import { invalidateProductCache } from '../../../lib/server/product-cache';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,6 +44,7 @@ export async function POST(request) {
     });
     if (error?.message?.includes('PRODUCT_UNAVAILABLE')) return jsonError('Produk sudah tidak tersedia.', 409);
     if (error) throw error;
+    invalidateProductCache();
     return NextResponse.json({ orderCode }, { status: 201 });
   } catch (error) {
     if (error instanceof SyntaxError) return jsonError('Data pesanan tidak valid.', 400);

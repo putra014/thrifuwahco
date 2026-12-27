@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '../../../../../../utils/supabase/server';
 import { getSupabaseAdminContext } from '../../../../../../lib/server/supabase-auth';
 import { jsonError, serverError } from '../../../../../../lib/server/responses';
+import { invalidateProductCache } from '../../../../../../lib/server/product-cache';
 
 export const dynamic = 'force-dynamic';
 const allowedStatuses = ['pending', 'confirmed', 'completed', 'cancelled'];
@@ -19,6 +20,7 @@ export async function PATCH(request, { params }) {
     if (error?.message?.includes('ORDER_NOT_FOUND')) return jsonError('Pesanan tidak ditemukan.', 404);
     if (error?.message?.includes('PRODUCT_UNAVAILABLE')) return jsonError('Stok tidak cukup untuk mengaktifkan kembali pesanan.', 409);
     if (error) throw error;
+    invalidateProductCache();
     return NextResponse.json({ message: 'Status pesanan diperbarui.' });
   } catch (error) {
     if (error instanceof SyntaxError) return jsonError('Data status tidak valid.', 400);

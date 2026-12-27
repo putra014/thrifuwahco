@@ -3,6 +3,7 @@ import { createClient } from '../../../../utils/supabase/server';
 import { getSupabaseAdminContext } from '../../../../lib/server/supabase-auth';
 import { saveProductImage, detectImageType } from '../../../../lib/server/images';
 import { jsonError, serverError } from '../../../../lib/server/responses';
+import { invalidateProductCache } from '../../../../lib/server/product-cache';
 
 export const dynamic = 'force-dynamic';
 const maxImageBytes = 5 * 1024 * 1024;
@@ -39,6 +40,7 @@ export async function POST(request) {
       stock,
     }).select('id').single();
     if (error) throw error;
+    invalidateProductCache();
     return NextResponse.json({ id: data.id }, { status: 201 });
   } catch (error) {
     if (error instanceof TypeError) return jsonError('Data formulir tidak valid.', 400);

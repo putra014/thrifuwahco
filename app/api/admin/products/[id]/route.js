@@ -3,6 +3,7 @@ import { createClient } from '../../../../../utils/supabase/server';
 import { getSupabaseAdminContext } from '../../../../../lib/server/supabase-auth';
 import { jsonError, serverError } from '../../../../../lib/server/responses';
 import { saveProductImage, detectImageType } from '../../../../../lib/server/images';
+import { invalidateProductCache } from '../../../../../lib/server/product-cache';
 
 export const dynamic = 'force-dynamic';
 const maxImageBytes = 5 * 1024 * 1024;
@@ -46,6 +47,7 @@ export async function PATCH(request, { params }) {
     const { data, error } = await supabase.from('products').update(updates).eq('id', id).select('id').maybeSingle();
     if (error) throw error;
     if (!data) return jsonError('Produk tidak ditemukan.', 404);
+    invalidateProductCache();
     return NextResponse.json({ message: 'Produk diperbarui.' });
   } catch (error) {
     if (error instanceof TypeError) return jsonError('Data formulir tidak valid.', 400);
@@ -64,6 +66,7 @@ export async function DELETE(_request, { params }) {
     if (error?.code === '23503') return jsonError('Produk memiliki riwayat pesanan dan tidak dapat dihapus.', 409);
     if (error) throw error;
     if (!data) return jsonError('Produk tidak ditemukan.', 404);
+    invalidateProductCache();
     return NextResponse.json({ message: 'Produk dihapus.' });
   } catch (error) {
     return serverError(error, 'Supabase product deletion failed');
