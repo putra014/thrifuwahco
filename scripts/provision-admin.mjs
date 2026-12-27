@@ -6,7 +6,7 @@ loadEnvConfig(process.cwd());
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const adminEmail = (process.env.ADMIN_EMAIL || 'mohdwayudiakbarr@gmail.com').trim().toLowerCase();
+const adminEmail = (process.env.ADMIN_EMAIL || 'mohdwahyudiakbarr@gmail.com').trim().toLowerCase();
 const adminPassword = process.env.ADMIN_PASSWORD;
 
 if (!serviceRoleKey && !adminPassword) {
