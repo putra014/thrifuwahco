@@ -12,6 +12,7 @@ export default function AuthPage({ mode }) {
 	const [busy, setBusy] = useState(false);
 	const [registered, setRegistered] = useState(false);
 	const [oauthFailed, setOauthFailed] = useState(false);
+	const [showPassword, setShowPassword] = useState(false);
 	const router = useRouter();
 
 	useEffect(() => {
@@ -70,7 +71,8 @@ export default function AuthPage({ mode }) {
 			<form className="auth-form" onSubmit={submit}>
 				{register && <label>Nama lengkap<input name="name" required autoComplete="name" maxLength="100" /></label>}
 				<label>Email<input name="email" type="email" required autoComplete="email" placeholder="nama@email.com" /></label>
-				<label>Password<input name="password" type="password" required minLength={register ? 6 : 1} autoComplete={register ? 'new-password' : 'current-password'} /></label>
+				<label htmlFor="auth-password">Password</label>
+				<div className="password-field"><input id="auth-password" name="password" type={showPassword ? 'text' : 'password'} required minLength={register ? 6 : 1} autoComplete={register ? 'new-password' : 'current-password'} /><button className="password-toggle" type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'} aria-pressed={showPassword}>{showPassword ? 'Sembunyikan' : 'Tampilkan'}</button></div>
 				<button className="button button-dark full-width" disabled={busy}>{busy ? 'Memproses...' : register ? 'Buat akun →' : 'Masuk →'}</button>
 			</form>
 			<button className="button full-width" type="button" onClick={signInWithGoogle} disabled={busy} style={{ marginTop: 12 }}>Lanjutkan dengan Google</button>
