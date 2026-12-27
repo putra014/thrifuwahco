@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title : 'Uwah&Co — Curated Thrift & Preloved' %></title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink:#1d1d1b; --cream:#f5f1e8; --sage:#75806a; --clay:#b98264; }
+    body { font-family:'DM Sans',sans-serif; background:#faf9f6; color:var(--ink); }
+    .font-display { font-family:'Playfair Display',serif; }
+    .topbar { background:rgba(250,249,246,.92); backdrop-filter:blur(14px); }
+    .btn-primary { background:var(--ink); color:white; transition:.25s; }
+    .btn-primary:hover { background:#3a3a35; transform:translateY(-1px); }
+    .soft-card { background:white; border:1px solid #ebe7df; box-shadow:0 14px 45px rgba(48,43,35,.06); }
+    .modal-backdrop { background:rgba(29,29,27,.48); backdrop-filter:blur(8px); }
+    .modal-panel { animation:modalIn .18s ease-out; }
+    @keyframes modalIn { from { opacity:0; transform:translateY(12px) scale(.98); } to { opacity:1; transform:none; } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+<div id="toastRegion" class="fixed top-24 right-5 z-[70] flex flex-col gap-3 w-[calc(100%-2.5rem)] max-w-sm" aria-live="polite"></div>
+<div id="confirmModal" class="fixed inset-0 z-[80] hidden items-center justify-center px-5 modal-backdrop">
+  <div class="modal-panel soft-card w-full max-w-md rounded-3xl p-7 text-center">
+    <div id="confirmIcon" class="mx-auto h-12 w-12 rounded-full bg-red-50 text-red-600 grid place-items-center"><i data-lucide="trash-2" class="w-5 h-5"></i></div>
+    <h2 id="confirmTitle" class="font-display text-2xl mt-4">Konfirmasi tindakan</h2>
+    <p id="confirmText" class="text-sm text-stone-500 mt-2"></p>
+    <div class="grid grid-cols-2 gap-3 mt-6"><button id="confirmCancel" type="button" class="rounded-xl border border-stone-300 py-3 font-bold text-sm">Batal</button><button id="confirmOk" type="button" class="rounded-xl bg-red-600 text-white py-3 font-bold text-sm">Ya, lanjutkan</button></div>
+  </div>
+</div>
+<header class="topbar sticky top-0 z-50 border-b border-black/5">
+  <nav class="max-w-7xl mx-auto h-20 px-5 md:px-8 flex items-center justify-between">
+    <a href="/" class="flex items-center gap-3" aria-label="Beranda Uwah and Co">
+      <span class="h-11 w-11 rounded-full border-2 border-stone-800 grid place-items-center font-display text-xl">U</span>
+      <span class="font-display text-2xl font-bold">Uwah<span class="text-[#b98264]">&</span>Co</span>
+    </a>
+    <div class="hidden md:flex items-center gap-8 text-sm font-semibold">
+      <a href="/" class="hover:text-[#b98264]">Beranda</a>
+      <a href="/katalog" class="hover:text-[#b98264]">Katalog</a>
+      <a href="/tentang" class="hover:text-[#b98264]">Tentang</a>
+      <% if (user) { %>
+        <% if (user.role === 'admin') { %><a href="/admin" class="hover:text-[#b98264]">Admin</a><% } else { %><a href="/pesanan" class="hover:text-[#b98264]">Pesanan Saya</a><% } %>
+        <form action="/keluar" method="post"><button class="flex items-center gap-2"><i data-lucide="log-out" class="w-4 h-4"></i>Keluar</button></form>
+      <% } else { %>
+        <a href="/masuk" class="hover:text-[#b98264]">Masuk</a>
+        <a href="/daftar" class="btn-primary rounded-full px-5 py-3">Daftar Anggota</a>
+      <% } %>
+    </div>
+    <button id="menuBtn" class="md:hidden p-2" aria-label="Buka menu"><i data-lucide="menu" class="w-6 h-6"></i></button>
+  </nav>
+  <div id="mobileMenu" class="hidden md:hidden border-t border-black/5 px-5 py-4 bg-[#faf9f6]">
+    <div class="flex flex-col gap-4 text-sm font-semibold">
+      <a href="/">Beranda</a><a href="/katalog">Katalog</a><a href="/tentang">Tentang</a>
+      <% if (user) { %><% if (user.role === 'admin') { %><a href="/admin">Admin</a><% } else { %><a href="/pesanan">Pesanan Saya</a><% } %><form action="/keluar" method="post"><button>Keluar</button></form><% } else { %><a href="/masuk">Masuk</a><a href="/daftar">Daftar Anggota</a><% } %>
+    </div>
+  </div>
+</header>
+<main class="flex-1">

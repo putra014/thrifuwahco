@@ -1,0 +1,100 @@
+<%- include('partials/header', {title:'Dashboard Admin — Uwah&Co'}) %>
+<section class="max-w-7xl mx-auto px-5 md:px-8 py-10">
+  <div class="flex items-end justify-between"><div><p class="text-xs font-bold tracking-[.22em] uppercase text-[#75806a]">Admin Panel</p><h1 class="font-display text-4xl mt-2">Dashboard</h1></div><span class="rounded-full bg-green-100 text-green-700 px-4 py-2 text-xs font-bold">Login: <%= user.name %></span></div>
+  <div class="grid sm:grid-cols-4 gap-5 mt-8"><div class="soft-card rounded-2xl p-5"><i data-lucide="package" class="w-5 h-5 text-[#75806a]"></i><p class="text-sm text-stone-500 mt-3">Total Produk</p><strong class="text-3xl"><%= products.length %></strong></div><div class="soft-card rounded-2xl p-5"><i data-lucide="users" class="w-5 h-5 text-[#75806a]"></i><p class="text-sm text-stone-500 mt-3">Anggota</p><strong class="text-3xl"><%= members.length %></strong></div><div class="soft-card rounded-2xl p-5"><i data-lucide="shopping-bag" class="w-5 h-5 text-[#75806a]"></i><p class="text-sm text-stone-500 mt-3">Pesanan</p><strong class="text-3xl"><%= orders.length %></strong></div><div class="soft-card rounded-2xl p-5"><i data-lucide="message-circle" class="w-5 h-5 text-[#75806a]"></i><p class="text-sm text-stone-500 mt-3">WhatsApp Admin</p><strong class="text-lg"><%= whatsapp %></strong></div></div>
+  <div class="grid lg:grid-cols-[350px_1fr] gap-6 mt-8">
+    <aside class="soft-card rounded-2xl p-6 h-fit"><h2 class="font-bold text-lg">Tambah Produk</h2><form action="/admin/products" method="post" enctype="multipart/form-data" class="mt-5 space-y-3">
+      <input name="name" required placeholder="Nama produk" class="w-full rounded-lg border px-3 py-2.5 text-sm">
+      <select name="category" class="w-full rounded-lg border px-3 py-2.5 text-sm"><option>Jaket</option><option>Kemeja</option><option>Sweater</option><option>Sepatu</option><option>Celana</option><option>Hoodie</option><option>Kaos</option></select>
+      <div class="grid grid-cols-2 gap-3"><input name="price" type="number" required placeholder="Harga" class="rounded-lg border px-3 py-2.5 text-sm"><input name="size" placeholder="Ukuran" class="rounded-lg border px-3 py-2.5 text-sm"></div>
+      <input name="condition_text" placeholder="Kondisi, contoh: Like 90%" class="w-full rounded-lg border px-3 py-2.5 text-sm"><input name="stock" type="number" value="1" min="0" class="w-full rounded-lg border px-3 py-2.5 text-sm"><textarea name="description" placeholder="Deskripsi" rows="3" class="w-full rounded-lg border px-3 py-2.5 text-sm"></textarea><input name="image" type="file" accept="image/*" class="w-full text-sm"><button class="btn-primary w-full rounded-lg py-3 text-sm font-bold">Simpan Produk</button>
+    </form></aside>
+    <div class="space-y-6">
+      <div class="soft-card rounded-2xl p-6 overflow-x-auto"><div class="flex justify-between mb-5"><h2 class="font-bold text-lg">Produk</h2><a href="/katalog" class="text-sm text-[#75806a] font-bold">Lihat toko →</a></div><table class="w-full text-sm"><thead class="text-left text-stone-400"><tr><th class="pb-3">Produk</th><th class="pb-3">Kategori</th><th class="pb-3">Harga</th><th class="pb-3">Stok</th><th></th></tr></thead><tbody><% products.forEach(p=>{ %><tr class="border-t"><td class="py-3 font-semibold"><%= p.name %></td><td><%= p.category %></td><td>Rp <%= Number(p.price).toLocaleString('id-ID') %></td><td><%= p.stock %></td><td><form class="delete-product-form" action="/admin/products/<%= p.id %>/delete" method="post"><button type="button" class="delete-product text-red-500 p-2" aria-label="Hapus produk"><i data-lucide="trash-2" class="w-4 h-4"></i></button></form></td></tr><% }) %></tbody></table></div>
+      <div class="soft-card rounded-2xl p-6 overflow-x-auto"><h2 class="font-bold text-lg mb-5">Anggota</h2><table class="w-full text-sm"><thead class="text-left text-stone-400"><tr><th class="pb-3">Nama</th><th class="pb-3">Email</th><th class="pb-3">Peran</th></tr></thead><tbody><% members.forEach(m=>{ %><tr class="border-t"><td class="py-3 font-semibold"><%= m.name %></td><td><%= m.email %></td><td><span class="rounded-full bg-stone-100 px-3 py-1 text-xs"><%= m.role %></span></td></tr><% }) %></tbody></table></div>
+    </div>
+  </div>
+  <div class="grid sm:grid-cols-3 gap-5 mt-8">
+    <div class="soft-card rounded-2xl p-6 overflow-x-auto">
+      <div class="flex justify-between mb-5">
+        <h2 class="font-bold text-lg">Ringkasan Pesanan</h2>
+        <a href="/admin/orders" class="text-sm text-[#75806a] font-bold">Lihat semua →</a>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="bg-green-50 p-4 rounded-lg">
+          <p class="text-sm text-stone-500">Pesanan Selesai</p>
+          <strong class="text-2xl"><%= completedOrders %></strong>
+        </div>
+        <div class="bg-blue-50 p-4 rounded-lg">
+          <p class="text-sm text-stone-500">Pesanan Dalam Proses</p>
+          <strong class="text-2xl"><%= processingOrders %></strong>
+        </div>
+        <div class="bg-yellow-50 p-4 rounded-lg">
+          <p class="text-sm text-stone-500">Pesanan Ditunda</p>
+          <strong class="text-2xl"><%= pendingOrders %></strong>
+        </div>
+        <div class="bg-red-50 p-4 rounded-lg">
+          <p class="text-sm text-stone-500">Pesanan Dibatalkan</p>
+          <strong class="text-2xl"><%= cancelledOrders %></strong>
+        </div>
+      </div>
+    </div>
+    <div class="soft-card rounded-2xl p-6 overflow-x-auto">
+      <h2 class="font-bold text-lg mb-5">Status Pesanan Terakhir</h2>
+      <table class="w-full text-sm">
+        <thead class="text-left text-stone-400">
+          <tr>
+            <th class="pb-3">ID Pesanan</th>
+            <th class="pb-3">Nama Pelanggan</th>
+            <th class="pb-3">Total</th>
+            <th class="pb-3">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% recentOrders.forEach(order => { %>
+            <tr class="border-t">
+              <td class="py-3 font-semibold"><%= order.id %></td>
+              <td><%= order.customerName %></td>
+              <td>Rp <%= Number(order.total).toLocaleString('id-ID') %></td>
+              <td><span class="rounded-full bg-stone-100 px-3 py-1 text-xs"><%= order.status %></span></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="soft-card rounded-2xl p-6 mt-8 overflow-x-auto">
+    <h2 class="font-bold text-lg mb-5">Transaksi Terakhir</h2>
+    <table class="w-full text-sm">
+      <thead class="text-left text-stone-400">
+        <tr>
+          <th class="pb-3">ID Transaksi</th>
+          <th class="pb-3">Tanggal</th>
+          <th class="pb-3">Total</th>
+          <th class="pb-3">Metode Pembayaran</th>
+          <th class="pb-3">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% recentTransactions.forEach(transaction => { %>
+          <tr class="border-t">
+            <td class="py-3 font-semibold"><%= transaction.id %></td>
+            <td><%= new Date(transaction.date).toLocaleString('id-ID', { year: 'numeric', month: '2-digit', day: '2-digit' }) %></td>
+            <td>Rp <%= Number(transaction.total).toLocaleString('id-ID') %></td>
+            <td><%= transaction.paymentMethod %></td>
+            <td><span class="rounded-full bg-stone-100 px-3 py-1 text-xs"><%= transaction.status %></span></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <div class="soft-card rounded-2xl p-6 overflow-x-auto"><h2 class="font-bold text-lg mb-5">Pesanan</h2><table class="w-full text-sm"><thead class="text-left text-stone-400"><tr><th class="pb-3">Kode</th><th class="pb-3">Produk</th><th class="pb-3">Pelanggan</th><th class="pb-3">Total</th><th class="pb-3">Status</th></tr></thead><tbody><% orders.forEach(o=>{ %><tr class="border-t"><td class="py-3 font-semibold"><%= o.order_code %></td><td><%= o.product_name %></td><td><div><%= o.customer_name || o.member_name %></div><div class="text-xs text-stone-400"><%= o.phone || o.member_email %></div></td><td>Rp <%= Number(o.total).toLocaleString('id-ID') %></td>
+          <td><div class="flex flex-wrap items-center gap-2"><span class="rounded-full bg-stone-100 px-2 py-1 text-xs"><%= o.payment_method || 'COD' %></span><span class="rounded-full px-2.5 py-1 text-xs font-bold <%= o.status==='pending'?'bg-amber-50 text-amber-700':o.status==='confirmed'?'bg-blue-50 text-blue-700':o.status==='completed'?'bg-green-50 text-green-700':'bg-red-50 text-red-700' %>"><%= o.status==='pending'?'Menunggu':o.status==='confirmed'?'Diterima':o.status==='completed'?'Selesai':'Dibatalkan' %></span><% if(o.status==='pending'){ %><form action="/admin/orders/<%= o.id %>/status" method="post"><input type="hidden" name="status" value="confirmed"><button type="button" class="accept-order rounded-lg bg-green-600 text-white px-3 py-1.5 text-xs font-bold">Terima</button></form><form action="/admin/orders/<%= o.id %>/status" method="post"><input type="hidden" name="status" value="cancelled"><button type="button" class="cancel-order rounded-lg border border-red-200 text-red-600 px-3 py-1.5 text-xs font-bold">Batalkan</button></form><% } else if(o.status==='confirmed'){ %><form action="/admin/orders/<%= o.id %>/status" method="post"><input type="hidden" name="status" value="completed"><button type="button" class="complete-order rounded-lg bg-green-600 text-white px-3 py-1.5 text-xs font-bold">Selesaikan</button></form><form action="/admin/orders/<%= o.id %>/status" method="post"><input type="hidden" name="status" value="cancelled"><button type="button" class="cancel-order rounded-lg border border-red-200 text-red-600 px-3 py-1.5 text-xs font-bold">Batalkan</button></form><% } %></div></td></tr><% }) %></tbody></table></div>
+</section>
+<%- include('partials/footer') %>
+<script>
+document.querySelectorAll('.delete-product').forEach(button=>{button.addEventListener('click',()=>{const form=button.closest('form');confirmAction({title:'Hapus produk?',text:'Produk yang dihapus tidak dapat dikembalikan.',confirmLabel:'Ya, hapus',onConfirm:()=>form.submit()})})});
+document.querySelectorAll('.cancel-order').forEach(button=>{button.addEventListener('click',()=>{const form=button.closest('form');confirmAction({title:'Batalkan pesanan?',text:'Stok produk akan dikembalikan dan pesanan ditandai dibatalkan.',confirmLabel:'Ya, batalkan',onConfirm:()=>form.submit()})})});
+document.querySelectorAll('.accept-order').forEach(button=>{button.addEventListener('click',()=>{const form=button.closest('form');confirmAction({title:'Terima pesanan?',text:'Status pesanan akan berubah menjadi Diterima.',confirmLabel:'Ya, terima',onConfirm:()=>form.submit()})})});
+document.querySelectorAll('.complete-order').forEach(button=>{button.addEventListener('click',()=>{const form=button.closest('form');confirmAction({title:'Selesaikan pesanan?',text:'Pesanan akan ditandai selesai.',confirmLabel:'Ya, selesai',onConfirm:()=>form.submit()})})});
+</script>
