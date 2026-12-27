@@ -1,64 +1,53 @@
 # Uwah&Co — Curated Thrift & Preloved
 
-Marketplace thrift/preloved berbahasa Indonesia. Infrastruktur kini dipisah menjadi **Next.js** untuk frontend dan **Express.js** sebagai REST API yang menjadi perantara ke MySQL.
+Marketplace thrift/preloved berbahasa Indonesia. Frontend, API, autentikasi, dan pemrosesan backend seluruhnya menggunakan **Next.js App Router**. Database MySQL/MariaDB diakses server-side oleh Next.js Route Handlers; tidak ada server Express terpisah.
 
 ## Arsitektur
 
 ```text
-Browser → Next.js frontend (port 3000) → Express REST API (port 3001) → MySQL/MariaDB
-                                           └─ session, autentikasi, katalog, pesanan, admin, gambar
+Browser → Next.js pages/components → Next.js Route Handlers (/api/*) → MySQL/MariaDB
+                                           ├─ auth + encrypted HTTP-only session cookie
+                                           ├─ katalog, checkout, order, admin
+                                           └─ upload gambar → EdgeOne Blob atau filesystem lokal
 ```
 
-Next.js tidak mengakses database secara langsung. Semua data sensitif, validasi, autentikasi, dan operasi database tetap berada di Express API. Session login disimpan sebagai cookie HTTP-only.
+Session dikelola oleh `iron-session`; cookie dienkripsi dan tidak ada session store Express. Database credentials dan `SESSION_SECRET` hanya digunakan di server, tidak diekspos ke client.
 
 ## Fitur
 
-- Beranda, katalog, kategori, pencarian, halaman Tentang.
+- Beranda, katalog, kategori, pencarian, dan halaman Tentang.
 - Daftar anggota, login/logout, checkout demo dan riwayat pesanan.
 - Dashboard admin untuk produk, anggota, dan status pesanan.
-- Operasi stok pesanan dijalankan dalam transaksi MySQL.
-- Upload JPEG/PNG/WebP sampai 5 MB; gambar lokal di `public/uploads` saat development.
-- Pembayaran COD, M-Banking, QRIS adalah demo dan tidak memproses uang.
+- Operasi stok checkout dan pembaruan status pesanan memakai transaksi MySQL.
+- Upload JPEG/PNG/WebP sampai 5 MB; simpan di EdgeOne Blob atau filesystem lokal.
+- COD, M-Banking, dan QRIS adalah metode demo; tidak ada uang yang diproses.
 
 ## Menjalankan lokal
 
 Prasyarat: Node.js 20.9+, npm, dan MySQL/MariaDB (misalnya XAMPP).
 
-1. Salin `.env.example` menjadi `.env`, lalu atur kredensial MySQL dan `SESSION_SECRET`.
-2. Jalankan `npm install`.
-3. Pastikan MySQL aktif.
-4. Jalankan `npm run dev`.
-5. Buka frontend di `http://localhost:3000`. Express API tersedia di `http://localhost:3001/api/health`.
+1. Salin `.env.example` menjadi `.env`; atur database dan `SESSION_SECRET`.
+2. Aktifkan MySQL di XAMPP.
+3. Jalankan `npm install`, lalu `npm run dev`.
+4. Buka `http://localhost:3000`. Endpoint health ada di `http://localhost:3000/api/health`.
 
-Database `uwahco` beserta tabel akan dibuat otomatis ketika API pertama kali menerima request. `database.sql` tetap tersedia untuk setup manual.
-
-Variabel utama:
+Tabel dibuat otomatis saat route API pertama kali menginisialisasi database. Untuk hosting, buat database terlebih dahulu dan atur `DB_NAME` ke nama database yang disediakan host. `database.sql` dapat digunakan untuk setup manual.
 
 | Variabel | Fungsi | Default |
 |---|---|---|
-| `NEXT_PUBLIC_API_URL` | URL base API yang dipakai browser Next.js | `http://localhost:3001/api` |
-| `FRONTEND_URL` | Origin frontend yang diizinkan oleh CORS | `http://localhost:3000` |
-| `API_PORT` | Port Express API | `3001` |
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` | Koneksi MySQL | `localhost`, `3306`, `root`, kosong |
-| `SESSION_SECRET` | Secret cookie session | wajib diganti sebelum deployment |
-| `COOKIE_SAME_SITE` | Kebijakan cookie, biasanya `lax`; gunakan `none` hanya jika frontend dan API benar-benar lintas-site dengan HTTPS | `lax` |
+| `PORT` | Port Next.js | `3000` |
+| `NEXT_PUBLIC_API_URL` | Base path API same-origin yang dipanggil client | `/api` |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Koneksi database server-side | `localhost`, `3306`, `uwahco`, `root`, kosong |
+| `SESSION_SECRET` | Kunci enkripsi session; minimal 32 karakter | wajib diatur di production |
+| `COOKIE_SAME_SITE` | Kebijakan cookie session | `lax` |
 | `WHATSAPP_NUMBER` | Nomor WhatsApp admin | `6282249085969` |
-| `ADMIN_PASSWORD` | Jika diisi, buat akun awal `admin` dengan password ini saat startup | tidak dibuat otomatis |
-| `EDGEONE_BLOB_ENABLED` | Simpan gambar di EdgeOne Blob jika API berjalan di Node.js Functions EdgeOne | `false` |
+| `ADMIN_PASSWORD` | Jika diisi, buat/reset akun awal `admin` saat database diinisialisasi | tidak dibuat otomatis |
+| `EDGEONE_BLOB_ENABLED` | Simpan upload gambar di EdgeOne Blob | `false` |
+| `EDGEONE_BLOB_STORE` | Nama EdgeOne Blob store | `uwahco-product-images` |
 
-Akun admin demo tidak lagi dibuat dengan password bawaan. Tentukan `ADMIN_PASSWORD` yang kuat untuk membuat atau mengatur ulang akun awal dengan username/email `admin` saat API mulai, kemudian simpan rahasia di environment hosting, bukan di Git.
+Jangan commit `.env`. Untuk production, gunakan Environment Variables pada pengaturan project EdgeOne. Jangan gunakan `DB_HOST=localhost` di EdgeOne; database harus berupa MySQL remote yang bisa dijangkau dari runtime EdgeOne.
 
-## Perintah
-
-- `npm run dev` — jalankan frontend Next dan API Express bersamaan.
-- `npm run build` — build frontend Next.js.
-- `npm start` — jalankan Next.js production dan Express API bersamaan.
-- `npm run start:web` / `npm run start:api` — jalankan salah satu service saja.
-- `npm test` — pemeriksaan sintaks backend dasar.
-
-Saat deploy ke EdgeOne dengan API pada domain yang sama, set `NEXT_PUBLIC_API_URL=/api` sebelum build. URL loopback seperti `http://localhost:3001/api` diabaikan otomatis pada production; build memakai `/api`. Pastikan EdgeOne me-route `/api` dan `/uploads` ke Express. Untuk dua service pada domain berbeda, atur `NEXT_PUBLIC_API_URL` ke URL publik API (contoh `https://api.example.com/api`) **sebelum build Next.js** dan `FRONTEND_URL` ke origin publik frontend (contoh `https://shop.example.com`). Tanpa `FRONTEND_URL`, Express mengizinkan same-origin; API lintas-origin harus mengaturnya secara eksplisit. Untuk domain frontend dan API yang benar-benar lintas-site, gunakan HTTPS dan `COOKIE_SAME_SITE=none`; cookie Secure otomatis aktif saat `NODE_ENV=production`. Gunakan session store persisten (bukan MemoryStore bawaan express-session) dan storage gambar persisten/cloud dalam production multi-instance.
-
-## Endpoint API
+## API Route Handlers
 
 - `GET /api/health`, `GET /api/session`
 - `GET /api/products?category=Semua&search=`
@@ -68,8 +57,13 @@ Saat deploy ke EdgeOne dengan API pada domain yang sama, set `NEXT_PUBLIC_API_UR
 - `PATCH /api/admin/orders/:id/status`
 - `GET /uploads/:filename`
 
-Endpoint yang memerlukan login memeriksa session di Express. Dashboard dan mutasi admin memerlukan role admin.
+Implementasi berada di folder `app/api` dan `app/uploads`; semua endpoint berjalan di Next.js, bukan Express.
 
-## Deployment EdgeOne
+## Perintah dan deployment
 
-`cloud-functions/[[default]].js` sekarang mengekspor Express API, bukan halaman HTML. Next.js frontend perlu dideploy ke lingkungan yang mendukung Next.js; jangan menganggap Node.js Functions EdgeOne dapat langsung menjalankan proses Next dan API bersama sebagai satu situs statis. Untuk gambar di EdgeOne Blob, atur `EDGEONE_BLOB_ENABLED=true` pada environment API. Database MySQL eksternal, CORS, session store persisten, secret environment, dan storage gambar tetap perlu dikonfigurasi.
+- `npm run dev` — development server Next.js.
+- `npm run build` — build frontend dan API Route Handlers.
+- `npm start` — production server Next.js.
+- `npm test` — menjalankan build production.
+
+EdgeOne Pages mendukung Next.js App Router dan Route Handlers. Deploy repository sebagai aplikasi Next.js penuh, bukan static export. Atur Environment Variables (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `SESSION_SECRET`, `WHATSAPP_NUMBER`) lalu deploy ulang. Set `EDGEONE_BLOB_ENABLED=true` untuk gambar di EdgeOne Blob. Karena API same-origin (`/api`), tidak perlu CORS atau layanan Express terpisah.
